@@ -5,10 +5,6 @@
 #include "cpu.h"
 #include <string.h>
 
-#ifndef DPlatformFamily_Windows
-#pragma GCC diagnostic ignored "-Wformat-security"
-#endif
-
 
 // Since addresses are internally represented as 64-bit, we need to specially handle
 // cases where IP + Displacement wraps around for 16-bit/32-bit operand size
@@ -78,7 +74,7 @@
 }
 
 #define APPENDB(a) Instruction->String[Instruction->StringIndex++] = a
-#define APPENDS(a) APPEND(OPCSTR, SIZE_LEFT, a);
+#define APPENDS(a) APPEND(OPCSTR, SIZE_LEFT, "%s", a);
 
 #define SIZE_LEFT (MAX_OPCODE_DESCRIPTION-1 > Instruction->StringIndex ? MAX_OPCODE_DESCRIPTION-Instruction->StringIndex : 0)
 
@@ -114,6 +110,7 @@
         case ARCH_X64: X86Instruction->AddressSize = 8; break; \
         case ARCH_X86: X86Instruction->AddressSize = 4; break; \
         case ARCH_X86_16: X86Instruction->AddressSize = 2; break; \
+        default: break; \
     } \
 }
 
@@ -166,7 +163,7 @@
 
 #define X86_SET_SEG(reg) \
 { \
-    if (!X86Instruction->HasSegmentOverridePrefix && (reg == REG_EBP || reg == REG_ESP)) \
+    if (!X86Instruction->HasSegmentOverridePrefix && ((int)(reg) == REG_EBP || (int)(reg) == REG_ESP)) \
     { \
         assert(!X86Instruction->HasSelector); \
         X86Instruction->Segment = SEG_SS; \
@@ -1656,6 +1653,8 @@ HasSpecialExtension:
             SANITY_CHECK_SEGMENT_OVERRIDE();
             X86Instruction->HasSegmentOverridePrefix = false;
             X86Instruction->Segment = SEG_CS;
+            break;
+        default:
             break;
     }
 
